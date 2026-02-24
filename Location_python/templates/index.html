@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Buscador de Ubicaciones (Flask + HTMX)</title>
+  <script src="https://unpkg.com/htmx.org@1.9.12" integrity="sha384-5Z9r+Q4V8cQ8h1O5lI3mFO1H7f8c8C3nF3J3sQnR1uKqKv2Gq3Y6u7u1o2S1VfQd" crossorigin="anonymous"></script>
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif; margin: 2rem; }
+    .card { border: 1px solid #e5e7eb; border-radius: 1rem; padding: 1.25rem; background: #fff; }
+    .btn { padding: 0.75rem 1rem; border-radius: 0.75rem; border: 0; background: #2563eb; color: #fff; font-weight: 600; }
+    .btn[disabled] { opacity: 0.6; }
+    .row { display: grid; gap: 0.75rem; }
+    .label { font-weight: 600; margin-bottom: 0.25rem; display: inline-block; }
+    .input, select { padding: 0.6rem 0.75rem; border: 1px solid #e5e7eb; border-radius: 0.75rem; width: 100%; }
+    .error { background:#fef2f2; color:#991b1b; border:1px solid #fee2e2; padding:0.75rem 1rem; border-radius:0.75rem; }
+    .city { display:flex; align-items:center; gap:.75rem; border:1px solid #f1f5f9; padding:.75rem 1rem; border-radius:.75rem; }
+    .badge { width:2.25rem; height:2.25rem; display:flex; align-items:center; justify-content:center; background:#eff6ff; color:#2563eb; border-radius:999px; font-weight:700; }
+    pre { background:#f8fafc; border:1px solid #e5e7eb; padding:1rem; border-radius:0.75rem; overflow:auto; font-size:.85rem; }
+    .muted { color:#64748b; text-transform:uppercase; letter-spacing:.08em; font-size:.8rem; font-weight:700; }
+    .spinner { display:none; margin-left: .5rem; }
+    .htmx-request .spinner { display:inline-block; }
+  </style>
+</head>
+<body>
+  <div class="card" style="max-width: 720px; margin: 0 auto;">
+    <h1 style="margin:0 0 .25rem 0; font-size:1.75rem; font-weight:800; background: linear-gradient(90deg,#2563eb,#4f46e5); -webkit-background-clip: text; color: transparent;">Buscador de Ciudades</h1>
+    <p class="muted" style="margin-top:.25rem;">Introduce país y código postal</p>
+
+    <form class="row" style="margin-top:1.25rem;"
+          method="post" action="/search"
+          hx-post="/search"
+          hx-target="#results"
+          hx-swap="innerHTML"
+          hx-indicator="#submitBtn">
+
+      <div>
+        <label class="label" for="country">País</label>
+        <select id="country" name="country" required>
+          <option value="" disabled selected>Selecciona un país</option>
+          {% for c in countries %}
+          <option value="{{ c.code }}">{{ c.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label class="label" for="zipcode">Código Postal</label>
+        <input class="input" id="zipcode" name="zipcode" type="text" placeholder="Ej: 03300" required />
+      </div>
+
+      <div>
+        <button id="submitBtn" class="btn" type="submit">
+          Buscar Ubicación
+          <span class="spinner">⏳</span>
+        </button>
+      </div>
+    </form>
+
+    <div id="results" style="margin-top:1rem;">{% if initial_html %}{{ initial_html|safe }}{% endif %}</div>
+  </div>
+</body>
+</html>

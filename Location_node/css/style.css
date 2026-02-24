@@ -1,0 +1,23 @@
+@import "tailwindcss";
+@plugin "daisyui";
+
+@theme {
+    --font-outfit: "Outfit", sans-serif;
+}
+
+@layer base {
+    body {
+        font-family: 'Outfit', sans-serif;
+        background: linear-gradient(135deg, #f6f8fb 0%, #e9effd 100%);
+        min-height: 100vh;
+    }
+}
+
+@layer components {
+    .glass-card {
+        background: rgba(255, 255, 255, 0.8);
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
+    }
+}

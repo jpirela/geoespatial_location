@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buscador de Ubicaciones Premium</title>
+    <!-- Tailwind + DaisyUI (Local via Vite) -->
+    <link href="/css/style.css" rel="stylesheet" type="text/css" />
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="p-4 md:p-8 flex items-center justify-center">
+
+    <div class="max-w-md w-full glass-card rounded-3xl p-8 transition-all hover:shadow-xl">
+        <div class="text-center mb-8">
+            <h1 class="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-indigo-600">
+                Buscador de Ciudades
+            </h1>
+            <p class="text-gray-500 mt-2">Introduce país y código postal</p>
+        </div>
+
+        <form id="locationForm" class="space-y-6">
+            <div class="form-control">
+                <label class="label">
+                    <span class="label-text font-semibold">País</span>
+                </label>
+                <select id="countrySelect" class="select select-bordered w-full rounded-2xl focus:ring-2 focus:ring-blue-400 transition-all" required>
+                    <option disabled selected value="">Cargando países...</option>
+                </select>
+            </div>
+
+            <div class="form-control">
+                <label class="label">
+                    <span class="label-text font-semibold">Código Postal</span>
+                </label>
+                <input type="text" id="zipcodeInput" placeholder="Ej: 03300" class="input input-bordered w-full rounded-2xl focus:ring-2 focus:ring-blue-400 transition-all" required />
+            </div>
+
+            <button type="submit" id="submitBtn" class="btn btn-primary w-full rounded-2xl border-none bg-gradient-to-r from-blue-600 to-indigo-600 hover:opacity-90 text-white shadow-lg transition-all active:scale-95 mt-4">
+                <span id="btnText">Buscar Ubicación</span>
+                <span id="loadingSpinner" class="loading loading-spinner hidden"></span>
+            </button>
+        </form>
+
+        <div id="resultsArea" class="mt-8 hidden animate-in fade-in duration-500">
+            <h2 class="text-sm font-bold text-gray-400 uppercase tracking-widest mb-4">Resultados</h2>
+            <div id="cityList" class="space-y-2">
+                <!-- Cities will appear here -->
+            </div>
+        </div>
+
+        <div id="rawArea" class="mt-6 hidden">
+            <h3 class="text-sm font-bold text-gray-400 uppercase tracking-widest mb-2">Respuesta completa del endpoint</h3>
+            <pre id="rawResponse" class="p-4 bg-gray-50 rounded-2xl overflow-auto text-xs border border-gray-200"></pre>
+        </div>
+
+        <div id="errorArea" class="mt-4 hidden p-4 bg-red-50 text-red-600 rounded-2xl text-sm border border-red-100 italic">
+            <!-- Error messages here -->
+        </div>
+    </div>
+
+    <!-- Script principal -->
+    <script type="module">
+        import { getLocation } from './js/Location.js';
+
+        const countrySelect = document.getElementById('countrySelect');
+        const zipcodeInput = document.getElementById('zipcodeInput');
+        const locationForm = document.getElementById('locationForm');
+        const resultsArea = document.getElementById('resultsArea');
+        const cityList = document.getElementById('cityList');
+        const errorArea = document.getElementById('errorArea');
+        const submitBtn = document.getElementById('submitBtn');
+        const btnText = document.getElementById('btnText');
+        const loadingSpinner = document.getElementById('loadingSpinner');
+        const rawArea = document.getElementById('rawArea');
+        const rawResponse = document.getElementById('rawResponse');
+
+        // Cargar países
+        async function loadCountries() {
+            try {
+                const response = await fetch('./paises.json');
+                const countries = await response.json();
+                
+                countrySelect.innerHTML = '<option disabled selected value="">Selecciona un país</option>';
+                countries.forEach(country => {
+                    const option = document.createElement('option');
+                    option.value = country.code;
+                    option.textContent = country.name;
+                    countrySelect.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Error cargando países:', error);
+                errorArea.textContent = 'Error al cargar la lista de países.';
+                errorArea.classList.remove('hidden');
+            }
+        }
+
+        loadCountries();
+
+        // Manejar envío
+        locationForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const country = countrySelect.value;
+            const zipcode = zipcodeInput.value.trim();
+
+            if (!country || !zipcode) return;
+
+            // Reset UI
+            errorArea.classList.add('hidden');
+            resultsArea.classList.add('hidden');
+            cityList.innerHTML = '';
+            rawArea.classList.add('hidden');
+            rawResponse.textContent = '';
+            
+            // Loading state
+            submitBtn.disabled = true;
+            btnText.textContent = 'Buscando...';
+            loadingSpinner.classList.remove('hidden');
+
+            try {
+                const result = await getLocation(country, zipcode);
+
+                if (!result || result.error) {
+                    errorArea.textContent = result?.message || 'Ocurrió un error al buscar la ubicación.';
+                    errorArea.classList.remove('hidden');
+                } else {
+                    const items = Array.isArray(result.ubicaciones) ? result.ubicaciones : [];
+
+                    const seen = new Set();
+                    const options = items
+                        .map((item) => (item?.ciudad ?? '').toString().trim())
+                        .filter((c) => c.length > 0 && !seen.has(c) && (seen.add(c), true))
+                        .map((c) => ({ label: c, value: c }));
+
+                    if (options.length > 0) {
+                        options.forEach(opt => {
+                            const div = document.createElement('div');
+                            div.className = 'p-4 bg-white rounded-2xl border border-gray-100 flex items-center shadow-sm hover:border-blue-200 transition-all';
+                            div.innerHTML = `
+                                <div class=\"w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center text-blue-600 mr-4\">\r\n                                    <svg xmlns=\"http://www.w3.org/2000/svg\" class=\"h-5 w-5\" viewBox=\"0 0 20 20\" fill=\"currentColor\">\r\n                                        <path fill-rule=\"evenodd\" d=\"M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z\" clip-rule=\"evenodd\" />\r\n                                    </svg>\r\n                                </div>\r\n                                <span class=\"font-semibold text-gray-700\">${opt.label}</span>\r\n                            `;
+                            cityList.appendChild(div);
+                        });
+                        resultsArea.classList.remove('hidden');
+                    } else {
+                        errorArea.textContent = 'No se encontraron ciudades para este código postal.';
+                        errorArea.classList.remove('hidden');
+                    }
+
+                    // Mostrar respuesta completa del endpoint (raw)
+                    try {
+                        const raw = result.raw ?? result;
+                        rawResponse.textContent = JSON.stringify(raw, null, 2);
+                        rawArea.classList.remove('hidden');
+                    } catch { /* ignore stringify errors */ }
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                errorArea.textContent = 'Ocurrió un error al buscar la ubicación.';
+                errorArea.classList.remove('hidden');
+            } finally {
+                submitBtn.disabled = false;
+                btnText.textContent = 'Buscar Ubicación';
+                loadingSpinner.classList.add('hidden');
+            }
+        });
+    </script>
+</body>
+</html>

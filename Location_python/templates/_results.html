@@ -1,0 +1,24 @@
+{% if error %}
+  <div class="error">{{ error }}</div>
+{% else %}
+  <div>
+    <h2 class="muted" style="margin: .5rem 0 0.75rem 0;">Resultados</h2>
+    {% if options and options|length > 0 %}
+      <div class="row" style="margin-bottom:1rem;">
+        {% for opt in options %}
+          <div class="city">
+            <div class="badge">🏙️</div>
+            <div style="font-weight:600; color:#334155;">{{ opt.label }}</div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="error">No se encontraron ciudades para este código postal.</div>
+    {% endif %}
+
+    <div style="margin-top:1rem;">
+      <h3 class="muted" style="margin: .5rem 0 0.5rem 0;">Respuesta completa del endpoint</h3>
+      <pre>{{ raw_json }}</pre>
+    </div>
+  </div>
+{% endif %}
